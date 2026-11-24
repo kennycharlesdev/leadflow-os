@@ -285,3 +285,105 @@ test('The token returned at login is accepted for state-changing requests', asyn
     .send({ name: 'Riley Quinn', company: 'Harbor Co', source: 'Referral', status: 'New' });
   assert.equal(created.status, 201);
 });
+
+const sampleLead = { name: 'Consent Lead', company: 'Consent Co', source: 'Website', status: 'New' };
+
+async function createLeadVia(user, body) {
+  const csrfToken = await getCsrfToken(user.agent);
+  return user.agent.post('/api/leads').set('X-CSRF-Token', csrfToken).send(body);
+}
+
+test('text_consent is stored as 1 when true and 0 when missing', async () => {
+  const user = await registerUser({ name: 'Consent User', email: 'consent@example.com', password: 'StrongPass123' });
+  const yes = await createLeadVia(user, { ...sampleLead, text_consent: true });
+  assert.equal(yes.status, 201);
+  assert.equal(yes.body.text_consent, 1);
+  const no = await createLeadVia(user, sampleLead);
+  assert.equal(no.status, 201);
+  assert.equal(no.body.text_consent, 0);
+  const loose = await createLeadVia(user, { ...sampleLead, text_consent: 'yes' });
+  assert.equal(loose.body.text_consent, 0);
+  const onValue = await createLeadVia(user, { ...sampleLead, text_consent: 'on' });
+  assert.equal(onValue.body.text_consent, 1);
+});
+
+test('PUT persists text_consent and leaves it alone when omitted', async () => {
+  const user = await registerUser({ name: 'Edit User', email: 'edit@example.com', password: 'StrongPass123' });
+  const created = await createLeadVia(user, { ...sampleLead, text_consent: true });
+  const csrfToken = await getCsrfToken(user.agent);
+  const renamed = await user.agent.put(`/api/leads/${created.body.id}`).set('X-CSRF-Token', csrfToken).send({ name: 'Renamed' });
+  assert.equal(renamed.body.text_consent, 1);
+  const revoked = await user.agent.put(`/api/leads/${created.body.id}`).set('X-CSRF-Token', csrfToken).send({ text_consent: false });
+  assert.equal(revoked.body.text_consent, 0);
+});
+
+test('creating a lead still returns 201 when HQ_WEBHOOK_URL points at a closed port', async () => {
+  const net = require('node:net');
+  const probe = net.createServer();
+  await new Promise((resolve) => probe.listen(0, '127.0.0.1', resolve));
+  const { port } = probe.address();
+  await new Promise((resolve) => probe.close(resolve));
+  const names = ['HQ_WEBHOOK_URL', 'HQ_WEBHOOK_KEY'];
+  const saved = names.map((n) => process.env[n]);
+  process.env.HQ_WEBHOOK_URL = `http://127.0.0.1:${port}/api/leads`;
+  process.env.HQ_WEBHOOK_KEY = 'test-key';
+  try {
+    const user = await registerUser({ name: 'Hook User', email: 'hook@example.com', password: 'StrongPass123' });
+    const response = await createLeadVia(user, sampleLead);
+    assert.equal(response.status, 201);
+  } finally {
+    names.forEach((n, i) => { if (saved[i] === undefined) delete process.env[n]; else process.env[n] = saved[i]; });
+  }
+});
+
+test('POST /api/leads notifies HQ, honours HQ_WEBHOOK_ORG_ID, and not on edit', async () => {
+  const http = require('node:http');
+  const hits = [];
+  const server = http.createServer((req, res) => {
+    let body = '';
+    req.on('data', (c) => { body += c; });
+    req.on('end', () => { hits.push(JSON.parse(body)); res.writeHead(200); res.end('{}'); });
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const names = ['HQ_WEBHOOK_URL', 'HQ_WEBHOOK_KEY', 'HQ_WEBHOOK_ORG_ID'];
+  const saved = names.map((n) => process.env[n]);
+  process.env.HQ_WEBHOOK_URL = `http://127.0.0.1:${server.address().port}/api/leads`;
+  process.env.HQ_WEBHOOK_KEY = 'test-key';
+  delete process.env.HQ_WEBHOOK_ORG_ID;
+  const waitFor = async (n) => {
+    for (let i = 0; i < 100 && hits.length < n; i += 1) await new Promise((r) => setTimeout(r, 20));
+  };
+  try {
+    const a = await registerUser({ name: 'Org A', email: 'orga@example.com', password: 'StrongPass123' });
+    const b = await registerUser({ name: 'Org B', email: 'orgb@example.com', password: 'StrongPass123' });
+    const meA = await a.agent.get('/api/auth/me');
+    const orgA = meA.body.user.organization_id;
+    assert.ok(orgA);
+
+    const created = await createLeadVia(a, { ...sampleLead, text_consent: true });
+    await waitFor(1);
+    assert.equal(hits.length, 1);
+    assert.equal(hits[0].text_consent, true);
+    assert.equal(hits[0].leadflow_id, created.body.id);
+
+    await createLeadVia(b, sampleLead);
+    await waitFor(2);
+    assert.equal(hits.length, 2, 'unset org filter sends every org');
+
+    process.env.HQ_WEBHOOK_ORG_ID = String(orgA);
+    await createLeadVia(b, sampleLead);
+    await createLeadVia(a, sampleLead);
+    await waitFor(3);
+    await new Promise((r) => setTimeout(r, 150));
+    assert.equal(hits.length, 3, 'only the configured org is sent');
+
+    const csrf = await getCsrfToken(a.agent);
+    await a.agent.put(`/api/leads/${created.body.id}`).set('X-CSRF-Token', csrf).send({ name: 'Edited' });
+    await new Promise((r) => setTimeout(r, 150));
+    assert.equal(hits.length, 3, 'edits send nothing');
+  } finally {
+    names.forEach((n, i) => { if (saved[i] === undefined) delete process.env[n]; else process.env[n] = saved[i]; });
+    server.closeAllConnections();
+    await new Promise((resolve) => server.close(resolve));
+  }
+});

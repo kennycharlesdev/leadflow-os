@@ -9,6 +9,7 @@ const bcrypt = require('bcryptjs');
 const session = require('express-session');
 const path = require('path');
 const { db } = require('./db');
+const { notifyHq } = require('./hq-webhook');
 
 const {
   initializeDatabase,
@@ -188,6 +189,10 @@ function normalizeLeadInput(data = {}) {
       }
       normalized[field] = typeof value === 'string' ? value.trim() : value;
     }
+  }
+
+  if (Object.prototype.hasOwnProperty.call(data, 'text_consent')) {
+    normalized.text_consent = data.text_consent === true || data.text_consent === 'on' ? 1 : 0;
   }
 
   return normalized;
@@ -578,6 +583,14 @@ app.post('/api/leads', requireAuth, async (req, res) => {
     }
 
     const lead = await createLead(validation.normalized, req.session.user.organization_id);
+
+    // Best-effort: tell HQ about the new lead without delaying or failing the response.
+    // HQ_WEBHOOK_ORG_ID (optional) limits this to a single organization's leads.
+    const hqOrgId = process.env.HQ_WEBHOOK_ORG_ID;
+    if (!hqOrgId || Number(hqOrgId) === Number(lead.organization_id)) {
+      notifyHq(lead).catch(() => {});
+    }
+
     return res.status(201).json(lead);
   } catch (error) {
     return res.status(500).json({ message: 'Unable to create lead.', error: error.message });

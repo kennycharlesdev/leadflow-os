@@ -90,13 +90,14 @@ async function ensureSchemaCompatibility() {
 
   await ensureTableColumn('leads', 'organization_id', 'INTEGER');
   await ensureTableColumn('tasks', 'organization_id', 'INTEGER');
+  await ensureTableColumn('leads', 'text_consent', 'INTEGER NOT NULL DEFAULT 0');
 
   const defaultOrganizationId = await ensureDefaultOrganization();
   await run('UPDATE leads SET organization_id = ? WHERE organization_id IS NULL', [defaultOrganizationId]);
   await run('UPDATE tasks SET organization_id = ? WHERE organization_id IS NULL', [defaultOrganizationId]);
   migrationsApplied = true;
 }
-const ALLOWED_LEAD_UPDATE_FIELDS = new Set(['name', 'company', 'email', 'phone', 'source', 'status', 'notes']);
+const ALLOWED_LEAD_UPDATE_FIELDS = new Set(['name', 'company', 'email', 'phone', 'source', 'status', 'notes', 'text_consent']);
 const ALLOWED_TASK_UPDATE_FIELDS = new Set(['lead_id', 'title', 'due_date', 'completed']);
 
 function run(sql, params = []) {
@@ -404,12 +405,13 @@ async function getLeadById(id, organizationId = null) {
 
 async function createLead(data, organizationId) {
   const { name, company, email, phone, source, status, notes } = data;
+  const textConsent = data.text_consent === 1 || data.text_consent === true ? 1 : 0;
   const finalOrganizationId = Number(organizationId) || (await ensureDefaultOrganization());
 
   const result = await run(
-    `INSERT INTO leads (organization_id, name, company, email, phone, source, status, notes, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))`,
-    [finalOrganizationId, name, company, email || null, phone || null, source, status, notes || null]
+    `INSERT INTO leads (organization_id, name, company, email, phone, source, status, notes, text_consent, created_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))`,
+    [finalOrganizationId, name, company, email || null, phone || null, source, status, notes || null, textConsent]
   );
 
   return getLeadById(result.id, finalOrganizationId);

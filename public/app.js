@@ -222,6 +222,7 @@ function renderLeadDetails(lead) {
       <div><strong>Source:</strong> ${escapeHtml(lead.source || 'Not provided')}</div>
       <div><strong>Email:</strong> ${escapeHtml(lead.email || 'Not provided')}</div>
       <div><strong>Phone:</strong> ${escapeHtml(lead.phone || 'Not provided')}</div>
+      <div><strong>Text consent:</strong> ${lead.text_consent === 1 ? 'Agreed to receive text messages' : 'Not agreed'}</div>
       <div class="detail-notes"><strong>Notes:</strong> ${escapeHtml(lead.notes || 'No notes recorded.')}</div>
     </div>
   `;
@@ -433,6 +434,7 @@ function populateLeadForm(lead) {
   leadForm.querySelector('[name="source"]').value = lead.source || '';
   leadForm.querySelector('[name="status"]').value = lead.status || 'New';
   leadForm.querySelector('[name="notes"]').value = lead.notes || '';
+  leadForm.querySelector('[name="text_consent"]').checked = lead.text_consent === 1;
   leadForm.scrollIntoView({ behavior: 'smooth', block: 'start' });
   document.getElementById('lead-submit-btn').textContent = 'Update Lead';
 }
@@ -469,7 +471,8 @@ leadForm.addEventListener('submit', async (event) => {
     phone: formData.get('phone')?.trim(),
     source: formData.get('source')?.trim(),
     status: formData.get('status'),
-    notes: formData.get('notes')?.trim()
+    notes: formData.get('notes')?.trim(),
+    text_consent: leadForm.querySelector('[name="text_consent"]').checked
   };
 
   try {
