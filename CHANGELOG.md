@@ -7,6 +7,8 @@
 - Added stricter validation for lead and task payloads.
 - Added security headers, CORS restrictions, and rate limiting.
 - Added automated API regression tests for auth and validation.
+- Added a sign-in / create-account screen to the dashboard, which now sends the CSRF token on every save, edit and delete.
+- Added tests that requests without a valid CSRF token are rejected.
 
 ## V0.1.0
 
