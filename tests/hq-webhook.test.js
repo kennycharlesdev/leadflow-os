@@ -172,3 +172,22 @@ test('real HTTP: a closed port returns failed without throwing', async () => {
   await new Promise((resolve) => server.close(resolve));
   assert.equal(await notifyHq(lead, { url: `http://127.0.0.1:${port}/api/leads`, key: 'k1', retryDelayMs: 1 }), 'failed');
 });
+
+test('real HTTP: a server that never answers times out and returns failed', async () => {
+  const server = http.createServer(() => { /* never respond */ });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  try {
+    const started = Date.now();
+    const result = await notifyHq(lead, {
+      url: `http://127.0.0.1:${server.address().port}/api/leads`,
+      key: 'k1',
+      retryDelayMs: 1,
+      timeoutMs: 100
+    });
+    assert.equal(result, 'failed');
+    assert.ok(Date.now() - started < 2000, 'should give up quickly');
+  } finally {
+    server.closeAllConnections();
+    await new Promise((resolve) => server.close(resolve));
+  }
+});

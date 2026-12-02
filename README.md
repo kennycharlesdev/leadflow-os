@@ -25,8 +25,8 @@ organization's data strictly separated from the others.
 - **Hardened HTTP layer.** Helmet security headers, a CORS allowlist, and rate limiting on the API and auth routes.
 - **Validated input.** Lead and task payloads are checked server-side (required fields, status values, email and phone
   formats), and all SQL is parameterized.
-- **Tested.** 12 API tests cover auth, CSRF, validation, filtering and organization isolation, and run in CI on every push
-  alongside a secret scan.
+- **Tested.** 32 tests cover auth, CSRF, validation, filtering, organization isolation, text consent and the HQ webhook,
+  and run in CI on every push alongside a secret scan.
 - **No framework on the front end.** The dashboard is vanilla HTML, CSS and JavaScript calling a JSON API.
 
 ## Tech stack

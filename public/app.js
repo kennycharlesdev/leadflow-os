@@ -291,7 +291,7 @@ function renderLeads(leads) {
       try {
         await fetchJson(`/api/leads/${leadId}`, {
           method: 'PUT',
-          body: JSON.stringify({ ...lead, status: nextStatus })
+          body: JSON.stringify({ status: nextStatus })
         });
         await refreshDashboard();
       } catch (error) {

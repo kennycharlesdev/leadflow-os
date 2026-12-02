@@ -317,6 +317,21 @@ test('PUT persists text_consent and leaves it alone when omitted', async () => {
   assert.equal(revoked.body.text_consent, 0);
 });
 
+test('re-sending a lead as returned by the API keeps its text consent', async () => {
+  const user = await registerUser({ name: 'Status User', email: 'status@example.com', password: 'StrongPass123' });
+  const created = await createLeadVia(user, { ...sampleLead, text_consent: true });
+  assert.equal(created.body.text_consent, 1);
+  const csrfToken = await getCsrfToken(user.agent);
+  // The dashboard's "Update status" button sends the whole lead back, where text_consent is the number 1.
+  const updated = await user.agent
+    .put(`/api/leads/${created.body.id}`)
+    .set('X-CSRF-Token', csrfToken)
+    .send({ ...created.body, status: 'Contacted' });
+  assert.equal(updated.status, 200);
+  assert.equal(updated.body.status, 'Contacted');
+  assert.equal(updated.body.text_consent, 1);
+});
+
 test('creating a lead still returns 201 when HQ_WEBHOOK_URL points at a closed port', async () => {
   const net = require('node:net');
   const probe = net.createServer();

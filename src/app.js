@@ -192,7 +192,9 @@ function normalizeLeadInput(data = {}) {
   }
 
   if (Object.prototype.hasOwnProperty.call(data, 'text_consent')) {
-    normalized.text_consent = data.text_consent === true || data.text_consent === 'on' ? 1 : 0;
+    // true (JSON), 'on' (HTML form) and 1 (the stored value, sent back unchanged) all mean consent.
+    const consent = data.text_consent;
+    normalized.text_consent = consent === true || consent === 'on' || consent === 1 ? 1 : 0;
   }
 
   return normalized;
@@ -378,7 +380,8 @@ app.use((req, res, next) => {
 
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 20,
+  // The API test suite signs up many users from one address, so it gets a higher ceiling.
+  max: process.env.NODE_ENV === 'test' ? 500 : 20,
   standardHeaders: true,
   legacyHeaders: false,
   message: { message: 'Too many authentication attempts. Please try again later.' }

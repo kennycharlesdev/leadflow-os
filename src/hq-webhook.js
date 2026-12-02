@@ -2,6 +2,7 @@
 // Never throws, never logs the key or response bodies.
 
 const MAX_RETRY_AFTER_MS = 10000;
+const DEFAULT_TIMEOUT_MS = 5000;
 
 function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -20,7 +21,8 @@ async function notifyHq(lead, {
   url = process.env.HQ_WEBHOOK_URL,
   key = process.env.HQ_WEBHOOK_KEY,
   fetchImpl = fetch,
-  retryDelayMs = 2000
+  retryDelayMs = 2000,
+  timeoutMs = DEFAULT_TIMEOUT_MS
 } = {}) {
   try {
     if (!url || !key) {
@@ -45,7 +47,8 @@ async function notifyHq(lead, {
     for (let attempt = 1; attempt <= 2; attempt += 1) {
       let response = null;
       try {
-        response = await fetchImpl(url, options);
+        // Give up on an attempt that HQ never answers, so a hung HQ can't pile up open requests.
+        response = await fetchImpl(url, { ...options, signal: AbortSignal.timeout(timeoutMs) });
       } catch (error) {
         if (attempt === 2) {
           console.warn(`HQ webhook failed: network error (${error && error.code ? error.code : 'unknown'}).`);
