@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Turned the dashboard into a command center with four views: Command Center, AI Engineering, Leadflow and
+  Website Factory, restyled to match the design in `docs/design/`.
+- Added Website Factory: site builds with a template, stage (`Queued` → `Live`), progress and URL (`/api/sites`).
+- Added AI Engineering: a log of agent runs with `Queued`, `Running`, `Passed` and `Failed` status (`/api/agent-runs`).
+- A lead that becomes Won now queues a site for it and a first copy-agent run, once per lead.
+- `GET /api/dashboard` also returns the lead funnel, sites by stage and today's agent runs.
+- Added 10 tests for the new routes, including organization isolation and the Won-lead automation.
+
 - Hardened the database initializer to prevent duplicate-column migration failures during app restarts.
 - Added a local auth foundation with registration, login, logout, session handling, and protected admin routes.
 - Added stricter validation for lead and task payloads.

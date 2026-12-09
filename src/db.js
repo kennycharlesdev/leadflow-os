@@ -77,6 +77,43 @@ async function ensureSchemaCompatibility() {
         expires_at TEXT,
         updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
       )`
+    },
+    {
+      // Website Factory: one site build, usually for a won lead.
+      version: 5,
+      sql: `CREATE TABLE IF NOT EXISTS sites (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        organization_id INTEGER NOT NULL,
+        lead_id INTEGER,
+        name TEXT NOT NULL,
+        template TEXT NOT NULL,
+        stage TEXT NOT NULL DEFAULT 'Queued'
+          CHECK(stage IN ('Queued', 'Copy draft', 'Building', 'QA', 'Deploying', 'Live')),
+        progress INTEGER NOT NULL DEFAULT 0 CHECK(progress BETWEEN 0 AND 100),
+        url TEXT,
+        created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE CASCADE,
+        FOREIGN KEY (lead_id) REFERENCES leads(id) ON DELETE SET NULL
+      )`
+    },
+    {
+      // AI Engineering: one run of an agent, optionally tied to a site build.
+      version: 6,
+      sql: `CREATE TABLE IF NOT EXISTS agent_runs (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        organization_id INTEGER NOT NULL,
+        site_id INTEGER,
+        agent TEXT NOT NULL,
+        task TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'Queued'
+          CHECK(status IN ('Queued', 'Running', 'Passed', 'Failed')),
+        log TEXT,
+        created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        finished_at TEXT,
+        FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE CASCADE,
+        FOREIGN KEY (site_id) REFERENCES sites(id) ON DELETE SET NULL
+      )`
     }
   ];
 
@@ -294,6 +331,28 @@ async function seedSampleData() {
       `INSERT INTO tasks (organization_id, lead_id, title, due_date, completed, created_at)
        VALUES (?, ?, ?, ?, ?, datetime('now'))`,
       [organizationId, task.leadId, task.title, task.dueDate, task.completed ? 1 : 0]
+    );
+  }
+
+  // The won demo lead already has a site in the factory, with a couple of agent runs on it.
+  const wonLead = await get("SELECT id, company FROM leads WHERE organization_id = ? AND status = 'Won' LIMIT 1", [organizationId]);
+  const site = await run(
+    `INSERT INTO sites (organization_id, lead_id, name, template, stage, progress)
+     VALUES (?, ?, ?, ?, 'Building', 45)`,
+    [organizationId, wonLead ? wonLead.id : null, wonLead ? wonLead.company : 'Luna Creative', 'Local service · 5 pages']
+  );
+
+  const runs = [
+    { agent: 'Copy agent', task: 'Draft homepage and services copy', status: 'Passed' },
+    { agent: 'Builder agent', task: 'Generate pages from the template', status: 'Running' },
+    { agent: 'QA agent', task: 'Lighthouse and broken-link audit', status: 'Queued' }
+  ];
+  for (const agentRun of runs) {
+    await run(
+      `INSERT INTO agent_runs (organization_id, site_id, agent, task, status, finished_at)
+       VALUES (?, ?, ?, ?, ?, ?)`,
+      [organizationId, site.id, agentRun.agent, agentRun.task, agentRun.status,
+        agentRun.status === 'Passed' ? new Date().toISOString() : null]
     );
   }
 }
@@ -648,12 +707,16 @@ async function resetDatabase() {
   // Make sure the schema exists before clearing it (a fresh clone has no database yet).
   await initializeDatabase();
 
+  await run('DELETE FROM agent_runs');
+  await run('DELETE FROM sites');
   await run('DELETE FROM tasks');
   await run('DELETE FROM leads');
   await run('DELETE FROM workflow_events');
   await run('DELETE FROM users');
   await run('DELETE FROM organizations');
 
+  await run('DELETE FROM sqlite_sequence WHERE name = ?', ['agent_runs']);
+  await run('DELETE FROM sqlite_sequence WHERE name = ?', ['sites']);
   await run('DELETE FROM sqlite_sequence WHERE name = ?', ['tasks']);
   await run('DELETE FROM sqlite_sequence WHERE name = ?', ['leads']);
   await run('DELETE FROM sqlite_sequence WHERE name = ?', ['workflow_events']);

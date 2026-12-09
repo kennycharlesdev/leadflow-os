@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
       name="description"
-      content="LeadFlow OS dashboard for managing leads, follow-ups, and workflow health."
+      content="LeadFlow OS command center: leads, website builds and AI agent runs in one place."
     />
     <title>LeadFlow OS</title>
     <link rel="stylesheet" href="/styles.css" />
@@ -14,9 +14,9 @@
     <main id="auth-screen" class="auth-screen" hidden>
       <div class="card auth-card">
         <div class="brand-block">
-          <div class="brand-mark">L</div>
+          <div class="brand-mark">OS</div>
           <div>
-            <p class="eyebrow">WORKFLOW</p>
+            <p class="eyebrow">Command center</p>
             <h1>LeadFlow OS</h1>
           </div>
         </div>
@@ -62,25 +62,28 @@
     <div id="app-shell" class="app-shell" hidden>
       <aside class="sidebar">
         <div class="brand-block">
-          <div class="brand-mark">L</div>
+          <div class="brand-mark">OS</div>
           <div>
-            <p class="eyebrow">WORKFLOW</p>
+            <p class="eyebrow">Command center</p>
             <h1>LeadFlow OS</h1>
           </div>
         </div>
 
-        <nav class="sidebar-nav" aria-label="Main dashboard navigation">
-          <a href="#overview" class="nav-link active">Overview</a>
-          <a href="#leads" class="nav-link">Leads</a>
-          <a href="#tasks" class="nav-link">Follow-ups</a>
+        <nav class="sidebar-nav" aria-label="Main navigation">
+          <button type="button" class="nav-link active" data-view="command" aria-current="page"><span class="dot dot-white"></span>Command Center</button>
+          <button type="button" class="nav-link" data-view="engineering"><span class="dot dot-blue"></span>AI Engineering</button>
+          <button type="button" class="nav-link" data-view="leadflow"><span class="dot dot-orange"></span>Leadflow</button>
+          <button type="button" class="nav-link" data-view="factory"><span class="dot dot-lime"></span>Website Factory</button>
         </nav>
+
+        <p class="sidebar-note">Won leads get a site queued in the factory and a copy agent run, automatically.</p>
       </aside>
 
       <main class="main-panel">
         <header class="topbar">
           <div>
-            <p class="eyebrow">LEAD MANAGEMENT</p>
-            <h2>Pipeline Dashboard</h2>
+            <p class="eyebrow" id="view-eyebrow">Overview</p>
+            <h2 id="view-title">Command Center</h2>
           </div>
           <div class="user-block">
             <span id="current-user" class="current-user"></span>
@@ -88,11 +91,45 @@
           </div>
         </header>
 
-        <section id="overview" class="panel-section">
+        <!-- Command Center -->
+        <section class="panel-section" data-views="command">
           <div class="stats-grid" id="stats-grid" aria-live="polite"></div>
         </section>
 
-        <section id="leads" class="panel-section split-layout">
+        <section class="panel-section card flow-strip" data-views="command" aria-label="How the engines connect">
+          <strong class="flow-title">Pipeline</strong>
+          <div id="flow-strip" class="flow-items"></div>
+        </section>
+
+        <section class="panel-section engine-grid" data-views="command">
+          <div class="card">
+            <div class="section-heading">
+              <h3>AI Engineering</h3>
+              <button type="button" class="link-btn" data-goto="engineering">All runs</button>
+            </div>
+            <p class="section-sub">Agents that write, test and ship the code</p>
+            <div id="cc-runs" class="compact-list"></div>
+          </div>
+          <div class="card">
+            <div class="section-heading">
+              <h3>Leadflow</h3>
+              <button type="button" class="link-btn" data-goto="leadflow">Open pipeline</button>
+            </div>
+            <p class="section-sub">From capture to closed</p>
+            <div id="cc-funnel" class="funnel"></div>
+          </div>
+          <div class="card">
+            <div class="section-heading">
+              <h3>Website Factory</h3>
+              <button type="button" class="link-btn" data-goto="factory">All sites</button>
+            </div>
+            <p class="section-sub">Sites built from won leads</p>
+            <div id="cc-sites" class="compact-list"></div>
+          </div>
+        </section>
+
+        <!-- Leadflow -->
+        <section id="leads" class="panel-section split-layout" data-views="leadflow" hidden>
           <div class="card">
             <div class="section-heading">
               <h3>New Lead</h3>
@@ -185,7 +222,7 @@
           </div>
         </section>
 
-        <section id="tasks" class="panel-section split-layout">
+        <section id="tasks" class="panel-section split-layout" data-views="leadflow" hidden>
           <div class="card">
             <div class="section-heading">
               <h3>Follow-Up Task</h3>
@@ -226,9 +263,96 @@
             <div id="task-list" class="list-panel" aria-live="polite"></div>
           </div>
         </section>
+
+        <!-- Website Factory -->
+        <section class="panel-section split-layout" data-views="factory" hidden>
+          <div class="card">
+            <div class="section-heading">
+              <h3>New Site Build</h3>
+            </div>
+            <form id="site-form" class="stack-form" novalidate>
+              <label>
+                <span>Site name</span>
+                <input name="name" type="text" maxlength="120" required />
+              </label>
+              <label>
+                <span>Template</span>
+                <select name="template">
+                  <option>Starter · 5 pages</option>
+                  <option>Local service · 5 pages</option>
+                  <option>Lead-gen one-pager</option>
+                  <option>Professional · booking</option>
+                  <option>Shop · products</option>
+                </select>
+              </label>
+              <label>
+                <span>For lead (optional)</span>
+                <select name="lead_id" id="site-lead-select"></select>
+              </label>
+              <div class="button-row">
+                <button type="submit" class="primary-btn">Queue Site</button>
+              </div>
+            </form>
+          </div>
+          <div class="card">
+            <div class="section-heading">
+              <h3>Site Queue</h3>
+            </div>
+            <div id="site-list" class="list-panel" aria-live="polite"></div>
+          </div>
+        </section>
+
+        <!-- AI Engineering -->
+        <section class="panel-section split-layout" data-views="engineering" hidden>
+          <div class="card">
+            <div class="section-heading">
+              <h3>New Agent Run</h3>
+            </div>
+            <form id="run-form" class="stack-form" novalidate>
+              <label>
+                <span>Agent</span>
+                <select name="agent">
+                  <option>Builder agent</option>
+                  <option>Code agent</option>
+                  <option>Copy agent</option>
+                  <option>Debug agent</option>
+                  <option>QA agent</option>
+                </select>
+              </label>
+              <label>
+                <span>Task</span>
+                <input name="task" type="text" required />
+              </label>
+              <label>
+                <span>Site (optional)</span>
+                <select name="site_id" id="run-site-select"></select>
+              </label>
+              <div class="button-row">
+                <button type="submit" class="primary-btn">Queue Run</button>
+              </div>
+            </form>
+          </div>
+          <div class="card">
+            <div class="section-heading">
+              <h3>Agent Runs</h3>
+              <label class="inline-filter">
+                <span>Status</span>
+                <select id="run-filter">
+                  <option value="">All</option>
+                  <option>Queued</option>
+                  <option>Running</option>
+                  <option>Passed</option>
+                  <option>Failed</option>
+                </select>
+              </label>
+            </div>
+            <div id="run-list" class="list-panel" aria-live="polite"></div>
+          </div>
+        </section>
       </main>
     </div>
 
     <script src="/app.js"></script>
+    <script src="/engines.js"></script>
   </body>
 </html>

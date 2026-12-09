@@ -30,7 +30,7 @@ let csrfToken = null;
 class AuthRequiredError extends Error {}
 
 function setLoadingState() {
-  statsGrid.innerHTML = [1, 2, 3, 4, 5, 6]
+  statsGrid.innerHTML = [1, 2, 3, 4, 5]
     .map(
       () => `
         <article class="stat-card stat-skeleton" aria-hidden="true">
@@ -182,13 +182,16 @@ async function boot() {
 }
 
 function renderStats(stats) {
+  const sites = stats.sites || { live: 0, inBuild: 0 };
+  const runs = stats.agentRuns || { today: 0, byStatus: {} };
+  const failed = runs.byStatus.Failed || 0;
+  const overdue = stats.overdueTasks || 0;
   const cards = [
-    { label: 'Total Leads', value: stats.totalLeads || 0 },
-    { label: 'New Leads', value: stats.newLeads || 0 },
-    { label: 'Active Leads', value: stats.activeLeads || 0 },
-    { label: 'Won Leads', value: stats.wonLeads || 0 },
-    { label: 'Pending Follow-ups', value: stats.pendingFollowUps || 0 },
-    { label: 'Overdue Tasks', value: stats.overdueTasks || 0 }
+    { label: 'Active leads', value: stats.activeLeads || 0, note: `${stats.newLeads || 0} new, not yet contacted`, tone: 'muted' },
+    { label: 'Won leads', value: stats.wonLeads || 0, note: `of ${stats.totalLeads || 0} total`, tone: 'good' },
+    { label: 'Sites live', value: sites.live, note: `${sites.inBuild} in the factory`, tone: 'info' },
+    { label: 'Agent runs today', value: runs.today, note: failed ? `${failed} failed, need review` : 'No failures', tone: failed ? 'bad' : 'good' },
+    { label: 'Follow-ups due', value: stats.pendingFollowUps || 0, note: overdue ? `${overdue} overdue` : 'Nothing overdue', tone: overdue ? 'bad' : 'muted' }
   ];
 
   statsGrid.innerHTML = cards
@@ -197,6 +200,7 @@ function renderStats(stats) {
         <article class="stat-card">
           <span class="label">${card.label}</span>
           <span class="value">${card.value}</span>
+          <span class="note tone-${card.tone}">${escapeHtml(card.note)}</span>
         </article>
       `
     )
@@ -401,6 +405,11 @@ async function refreshDashboard() {
     const tasks = await fetchJson('/api/tasks');
     renderTasks(tasks);
     await populateLeadOptions();
+
+    // Website Factory and AI Engineering live in engines.js.
+    if (window.Engines) {
+      await window.Engines.refresh(stats);
+    }
   } catch (error) {
     if (error instanceof AuthRequiredError) {
       return;

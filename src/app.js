@@ -10,6 +10,7 @@ const session = require('express-session');
 const path = require('path');
 const { db } = require('./db');
 const { notifyHq } = require('./hq-webhook');
+const { createEnginesRouter, getEngineStats, queueSiteForWonLead } = require('./engines');
 
 const {
   initializeDatabase,
@@ -544,8 +545,10 @@ app.get('/api/admin/workflow-events', requireAuth, requireRole('admin'), async (
 
 app.get('/api/dashboard', requireAuth, async (req, res) => {
   try {
-    const stats = await getDashboardStats({ organizationId: req.session.user.organization_id });
-    return res.json(stats);
+    const organizationId = req.session.user.organization_id;
+    const stats = await getDashboardStats({ organizationId });
+    const engines = await getEngineStats(organizationId);
+    return res.json({ ...stats, ...engines });
   } catch (error) {
     return res.status(500).json({ message: 'Unable to load dashboard stats.', error: error.message });
   }
@@ -594,6 +597,7 @@ app.post('/api/leads', requireAuth, async (req, res) => {
       notifyHq(lead).catch(() => {});
     }
 
+    await queueSiteForWonLead(lead);
     return res.status(201).json(lead);
   } catch (error) {
     return res.status(500).json({ message: 'Unable to create lead.', error: error.message });
@@ -614,6 +618,9 @@ app.put('/api/leads/:id', requireAuth, async (req, res) => {
     }
 
     const updatedLead = await updateLead(id, validation.normalized, req.session.user.organization_id);
+    if (lead.status !== 'Won') {
+      await queueSiteForWonLead(updatedLead);
+    }
     return res.json(updatedLead);
   } catch (error) {
     return res.status(error.message.includes('Lead ID') ? 400 : 500).json({
@@ -715,6 +722,9 @@ app.delete('/api/tasks/:id', requireAuth, async (req, res) => {
     });
   }
 });
+
+// Website Factory (/api/sites) and AI Engineering (/api/agent-runs).
+app.use('/api', createEnginesRouter());
 
 app.use((req, res) => {
   if (req.path.startsWith('/api/')) {
