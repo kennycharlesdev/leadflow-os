@@ -150,6 +150,39 @@ async function ensureSchemaCompatibility() {
         FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE CASCADE,
         FOREIGN KEY (lead_id) REFERENCES leads(id) ON DELETE CASCADE
       )`
+    },
+    {
+      // Missed Calls (test mode): one pretend call and the job details collected from it.
+      version: 9,
+      sql: `CREATE TABLE IF NOT EXISTS missed_calls (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        organization_id INTEGER NOT NULL,
+        company TEXT NOT NULL,
+        customer_name TEXT,
+        customer_phone TEXT NOT NULL,
+        problem TEXT,
+        address TEXT,
+        urgency TEXT NOT NULL DEFAULT 'Unknown'
+          CHECK(urgency IN ('Unknown', 'Routine', 'Urgent', 'Emergency')),
+        status TEXT NOT NULL DEFAULT 'Collecting'
+          CHECK(status IN ('Collecting', 'Ready', 'Handled')),
+        opted_out INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE CASCADE
+      )`
+    },
+    {
+      // source says who wrote the text: 'fixed' and 'script' come from code, 'ai' from the AI.
+      version: 10,
+      sql: `CREATE TABLE IF NOT EXISTS missed_call_messages (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        missed_call_id INTEGER NOT NULL,
+        sender TEXT NOT NULL CHECK(sender IN ('customer', 'business')),
+        body TEXT NOT NULL,
+        source TEXT NOT NULL CHECK(source IN ('customer', 'fixed', 'script', 'ai')),
+        created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY (missed_call_id) REFERENCES missed_calls(id) ON DELETE CASCADE
+      )`
     }
   ];
 

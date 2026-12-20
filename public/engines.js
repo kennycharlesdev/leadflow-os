@@ -5,6 +5,7 @@
   const VIEWS = {
     command: { title: 'Command Center', eyebrow: 'Overview' },
     outreach: { title: 'HVAC Outreach', eyebrow: 'Missed-call pilot' },
+    missed: { title: 'Missed Calls', eyebrow: 'Test mode' },
     engineering: { title: 'AI Engineering', eyebrow: 'Agent runs' },
     leadflow: { title: 'Leadflow', eyebrow: 'Leads and follow-ups' },
     factory: { title: 'Website Factory', eyebrow: 'Site builds' }

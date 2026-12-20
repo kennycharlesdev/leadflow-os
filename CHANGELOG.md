@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Added Missed Calls in test mode: start a pretend missed call, text back as the customer, and see the job a tech would
+  get (`/api/missed-calls`). Nothing is sent to anyone. Emergencies and STOP get fixed replies. The other replies are
+  written by Claude when `ANTHROPIC_API_KEY` is set and use scripted questions when it isn't.
 - Added HVAC Outreach: CSV import, a call screen, call logging with undo, automatic follow-ups, do-not-contact
   protection, an owner demo page and a Command Center card (`/api/outreach`).
 - Outreach leads marked Won don't queue a website build, and importing a list doesn't send HQ webhooks.

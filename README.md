@@ -19,6 +19,9 @@ organization's data strictly separated from the others.
 
 - **HVAC Outreach.** Import a call list from CSV, see who to call next with an opening line, log each result in one
   click, and get follow-ups and demo dates created for you. Outreach leads join the same funnel.
+- **Missed Calls (test mode).** Pretend a customer called and nobody answered, text back as them, and watch the job fill
+  in with the problem, address and urgency. Emergencies get a fixed safety message, never an AI-written one. Nothing is
+  sent to anyone. Replies are scripted unless you set `ANTHROPIC_API_KEY`.
 - **One command center for every engine.** *Leadflow* tracks leads and follow-ups, *Website Factory* tracks site builds
   from queued to live, and *AI Engineering* logs agent runs. When a lead is marked Won, a site is queued for it and a
   copy agent run is started, so the pipeline runs from first contact to a live website.
@@ -30,7 +33,7 @@ organization's data strictly separated from the others.
 - **Hardened HTTP layer.** Helmet security headers, a CORS allowlist, and rate limiting on the API and auth routes.
 - **Validated input.** Lead and task payloads are checked server-side (required fields, status values, email and phone
   formats), and all SQL is parameterized.
-- **Tested.** 49 tests cover auth, CSRF, validation, filtering, organization isolation, text consent, the HQ webhook,
+- **Tested.** 62 tests cover auth, CSRF, validation, filtering, organization isolation, text consent, the HQ webhook,
   sites, agent runs and the Won-lead automation, and run in CI on every push alongside a secret scan.
 - **No framework on the front end.** The dashboard is vanilla HTML, CSS and JavaScript calling a JSON API.
 
@@ -64,6 +67,8 @@ flowchart LR
 - `src/db.js` owns the schema, migrations, demo seed data and the lead, task and user queries.
 - `src/engines.js` holds the Website Factory and AI Engineering queries, validation and routes, and the Won-lead
   automation.
+- `src/missed-calls.js` holds the Missed Calls test routes, and `src/intake.js` decides each reply: fixed safety rules
+  first, then Claude or scripted questions.
 - `public/` is the single-page dashboard (`app.js` for leads and auth, `engines.js` for the views, sites and runs).
 - `tests/api.test.js` and `tests/engines.test.js` contain the API tests.
 - `docs/design/` holds the dashboard design the UI follows.
@@ -126,6 +131,11 @@ the `X-CSRF-Token` header from `GET /api/csrf-token`.
 | POST   | `/api/outreach/import`      | Import prospects from CSV text              |
 | POST   | `/api/outreach/:id/calls`   | Log a call result                           |
 | DELETE | `/api/outreach/:id/calls/last` | Undo the last call                       |
+| GET    | `/api/missed-calls`         | Test calls with their texts and job details |
+| POST   | `/api/missed-calls`         | Start a pretend missed call                 |
+| POST   | `/api/missed-calls/:id/messages` | Text back as the customer              |
+| PUT    | `/api/missed-calls/:id`     | Mark a job handled or reopen it             |
+| DELETE | `/api/missed-calls/:id`     | Delete a test call                          |
 | GET    | `/api/admin/users`          | Organization members (admin/owner only)     |
 | GET    | `/api/admin/workflow-events`| Organization activity log (admin/owner only)|
 
@@ -141,6 +151,7 @@ the `X-CSRF-Token` header from `GET /api/csrf-token`.
   `Failed`), log and finish time
 - **outreach_prospects**: call-list details for a lead (priority, opening question, source, do-not-contact)
 - **call_logs**: one row per outreach call, with its result and note
+- **missed_calls**, **missed_call_messages**: test calls, the job details collected, and who wrote each text
 - **workflow_events**: an activity log foundation (registrations, changes)
 - **sessions**: server-side session store
 

@@ -413,6 +413,9 @@ async function refreshDashboard() {
     if (window.Outreach) {
       await window.Outreach.refresh();
     }
+    if (window.MissedCalls) {
+      await window.MissedCalls.refresh();
+    }
   } catch (error) {
     if (error instanceof AuthRequiredError) {
       return;

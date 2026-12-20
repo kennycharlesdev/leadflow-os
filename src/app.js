@@ -12,6 +12,7 @@ const { db } = require('./db');
 const { notifyHq } = require('./hq-webhook');
 const { createEnginesRouter, getEngineStats, queueSiteForWonLead } = require('./engines');
 const { createOutreachRouter } = require('./outreach');
+const { createMissedCallsRouter } = require('./missed-calls');
 
 const {
   initializeDatabase,
@@ -729,6 +730,9 @@ app.use('/api', createEnginesRouter());
 
 // HVAC Outreach (/api/outreach).
 app.use('/api', createOutreachRouter());
+
+// Missed Calls, test mode (/api/missed-calls).
+app.use('/api', createMissedCallsRouter());
 
 app.use((req, res) => {
   if (req.path.startsWith('/api/')) {

@@ -72,6 +72,7 @@
         <nav class="sidebar-nav" aria-label="Main navigation">
           <button type="button" class="nav-link active" data-view="command" aria-current="page"><span class="dot dot-white"></span>Command Center</button>
           <button type="button" class="nav-link" data-view="outreach"><span class="dot dot-teal"></span>HVAC Outreach</button>
+          <button type="button" class="nav-link" data-view="missed"><span class="dot dot-red"></span>Missed Calls</button>
           <button type="button" class="nav-link" data-view="engineering"><span class="dot dot-blue"></span>AI Engineering</button>
           <button type="button" class="nav-link" data-view="leadflow"><span class="dot dot-orange"></span>Leadflow</button>
           <button type="button" class="nav-link" data-view="factory"><span class="dot dot-lime"></span>Website Factory</button>
@@ -110,6 +111,14 @@
             </div>
             <p class="section-sub">Who to call next</p>
             <div id="cc-outreach" class="compact-list"></div>
+          </div>
+          <div class="card">
+            <div class="section-heading">
+              <h3>Missed Calls</h3>
+              <button type="button" class="link-btn" data-goto="missed">Open test mode</button>
+            </div>
+            <p class="section-sub">Test jobs waiting for a tech</p>
+            <div id="cc-missed" class="compact-list"></div>
           </div>
           <div class="card">
             <div class="section-heading">
@@ -166,6 +175,34 @@
         </section>
 
         <!-- Leadflow -->
+        <section class="panel-section card test-banner" data-views="missed" hidden>
+          <strong>Test mode: nothing is sent to anyone.</strong>
+          <span id="missed-ai"></span>
+        </section>
+        <section class="panel-section split-layout missed-layout" data-views="missed" hidden>
+          <div class="card">
+            <div class="section-heading"><h3>Pretend a call was missed</h3></div>
+            <form id="missed-form" class="stack-form">
+              <div class="field-grid">
+                <label><span>HVAC company</span><input name="company" required maxlength="80" value="Demo Heating &amp; Air" /></label>
+                <label><span>Customer name (optional)</span><input name="customer_name" maxlength="80" /></label>
+                <label><span>Customer phone</span><input name="customer_phone" type="tel" required maxlength="20" value="614-555-0100" /></label>
+              </div>
+              <button type="submit" class="primary-btn">Start a test call</button>
+            </form>
+            <div id="missed-chat" class="missed-chat"></div>
+            <form id="missed-reply" class="chat-form" hidden>
+              <label><span>Text back as the customer</span><input name="body" required maxlength="500" autocomplete="off" /></label>
+              <button type="submit" class="primary-btn">Send</button>
+            </form>
+          </div>
+          <div class="card">
+            <div class="section-heading"><h3>On-call jobs</h3></div>
+            <p class="section-sub">What the tech would see</p>
+            <div id="missed-jobs" class="list-panel"></div>
+          </div>
+        </section>
+
         <section id="leads" class="panel-section split-layout" data-views="leadflow" hidden>
           <div class="card">
             <div class="section-heading">
@@ -392,5 +429,6 @@
     <script src="/app.js"></script>
     <script src="/engines.js"></script>
     <script src="/outreach.js"></script>
+    <script src="/missed-calls.js"></script>
   </body>
 </html>
