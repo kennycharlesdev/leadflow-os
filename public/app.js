@@ -410,6 +410,9 @@ async function refreshDashboard() {
     if (window.Engines) {
       await window.Engines.refresh(stats);
     }
+    if (window.Outreach) {
+      await window.Outreach.refresh();
+    }
   } catch (error) {
     if (error instanceof AuthRequiredError) {
       return;

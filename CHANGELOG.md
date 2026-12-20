@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Added HVAC Outreach: CSV import, a call screen, call logging with undo, automatic follow-ups, do-not-contact
+  protection, an owner demo page and a Command Center card (`/api/outreach`).
+- Outreach leads marked Won don't queue a website build, and importing a list doesn't send HQ webhooks.
+- The startup backup retries when Windows briefly locks the database file.
+
 - Turned the dashboard into a command center with four views: Command Center, AI Engineering, Leadflow and
   Website Factory, restyled to match the design in `docs/design/`.
 - Added Website Factory: site builds with a template, stage (`Queued` → `Live`), progress and URL (`/api/sites`).

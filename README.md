@@ -17,7 +17,9 @@ organization's data strictly separated from the others.
 
 ## Highlights
 
-- **One command center, three engines.** *Leadflow* tracks leads and follow-ups, *Website Factory* tracks site builds
+- **HVAC Outreach.** Import a call list from CSV, see who to call next with an opening line, log each result in one
+  click, and get follow-ups and demo dates created for you. Outreach leads join the same funnel.
+- **One command center for every engine.** *Leadflow* tracks leads and follow-ups, *Website Factory* tracks site builds
   from queued to live, and *AI Engineering* logs agent runs. When a lead is marked Won, a site is queued for it and a
   copy agent run is started, so the pipeline runs from first contact to a live website.
 - **Multi-tenant by design.** Every lead, task and admin query is scoped to the signed-in user's organization. A test
@@ -28,7 +30,7 @@ organization's data strictly separated from the others.
 - **Hardened HTTP layer.** Helmet security headers, a CORS allowlist, and rate limiting on the API and auth routes.
 - **Validated input.** Lead and task payloads are checked server-side (required fields, status values, email and phone
   formats), and all SQL is parameterized.
-- **Tested.** 42 tests cover auth, CSRF, validation, filtering, organization isolation, text consent, the HQ webhook,
+- **Tested.** 49 tests cover auth, CSRF, validation, filtering, organization isolation, text consent, the HQ webhook,
   sites, agent runs and the Won-lead automation, and run in CI on every push alongside a secret scan.
 - **No framework on the front end.** The dashboard is vanilla HTML, CSS and JavaScript calling a JSON API.
 
@@ -120,6 +122,10 @@ the `X-CSRF-Token` header from `GET /api/csrf-token`.
 | POST   | `/api/agent-runs`           | Queue an agent run                          |
 | PUT    | `/api/agent-runs/:id`       | Update a run's status or log                |
 | DELETE | `/api/agent-runs/:id`       | Delete a run                                |
+| GET    | `/api/outreach`             | Call list and outreach totals               |
+| POST   | `/api/outreach/import`      | Import prospects from CSV text              |
+| POST   | `/api/outreach/:id/calls`   | Log a call result                           |
+| DELETE | `/api/outreach/:id/calls/last` | Undo the last call                       |
 | GET    | `/api/admin/users`          | Organization members (admin/owner only)     |
 | GET    | `/api/admin/workflow-events`| Organization activity log (admin/owner only)|
 
@@ -133,6 +139,8 @@ the `X-CSRF-Token` header from `GET /api/csrf-token`.
   `QA`, `Deploying`, `Live`), progress and URL
 - **agent_runs**: one run of an AI agent, optionally linked to a site, with status (`Queued`, `Running`, `Passed`,
   `Failed`), log and finish time
+- **outreach_prospects**: call-list details for a lead (priority, opening question, source, do-not-contact)
+- **call_logs**: one row per outreach call, with its result and note
 - **workflow_events**: an activity log foundation (registrations, changes)
 - **sessions**: server-side session store
 

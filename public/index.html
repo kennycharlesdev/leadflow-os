@@ -71,12 +71,13 @@
 
         <nav class="sidebar-nav" aria-label="Main navigation">
           <button type="button" class="nav-link active" data-view="command" aria-current="page"><span class="dot dot-white"></span>Command Center</button>
+          <button type="button" class="nav-link" data-view="outreach"><span class="dot dot-teal"></span>HVAC Outreach</button>
           <button type="button" class="nav-link" data-view="engineering"><span class="dot dot-blue"></span>AI Engineering</button>
           <button type="button" class="nav-link" data-view="leadflow"><span class="dot dot-orange"></span>Leadflow</button>
           <button type="button" class="nav-link" data-view="factory"><span class="dot dot-lime"></span>Website Factory</button>
         </nav>
 
-        <p class="sidebar-note">Won leads get a site queued in the factory and a copy agent run, automatically.</p>
+        <p class="sidebar-note">Won leads get a site queued in the factory and a copy agent run, automatically. HVAC pilots don't.</p>
       </aside>
 
       <main class="main-panel">
@@ -104,6 +105,14 @@
         <section class="panel-section engine-grid" data-views="command">
           <div class="card">
             <div class="section-heading">
+              <h3>HVAC Outreach</h3>
+              <button type="button" class="link-btn" data-goto="outreach">Open call list</button>
+            </div>
+            <p class="section-sub">Who to call next</p>
+            <div id="cc-outreach" class="compact-list"></div>
+          </div>
+          <div class="card">
+            <div class="section-heading">
               <h3>AI Engineering</h3>
               <button type="button" class="link-btn" data-goto="engineering">All runs</button>
             </div>
@@ -125,6 +134,34 @@
             </div>
             <p class="section-sub">Sites built from won leads</p>
             <div id="cc-sites" class="compact-list"></div>
+          </div>
+        </section>
+
+        <!-- HVAC Outreach -->
+        <section class="panel-section" data-views="outreach" hidden>
+          <div class="stats-grid" id="outreach-stats"></div>
+        </section>
+        <p id="outreach-message" class="outreach-message" data-views="outreach" role="status" hidden></p>
+        <section class="panel-section split-layout outreach-layout" data-views="outreach" hidden>
+          <div class="card" id="outreach-call"></div>
+          <div class="card">
+            <div class="section-heading">
+              <h3>Call List</h3>
+              <label class="inline-filter">
+                <span>Show</span>
+                <select id="outreach-filter">
+                  <option value="call">To call</option>
+                  <option value="scheduled">Scheduled</option>
+                  <option value="closed">Closed</option>
+                  <option value="all">All</option>
+                </select>
+              </label>
+            </div>
+            <div id="outreach-list" class="prospect-list"></div>
+            <label class="import-label">
+              <span>Import companies from a CSV</span>
+              <input id="outreach-file" type="file" accept=".csv,text/csv" />
+            </label>
           </div>
         </section>
 
@@ -354,5 +391,6 @@
 
     <script src="/app.js"></script>
     <script src="/engines.js"></script>
+    <script src="/outreach.js"></script>
   </body>
 </html>

@@ -148,9 +148,13 @@ async function getEngineStats(organizationId) {
 }
 
 // The glue between the engines: a lead that becomes Won gets a site queued in the
-// factory and a first agent run to draft its copy. Does nothing if the lead already has a site.
+// factory and a first agent run to draft its copy. Does nothing if the lead already has a site,
+// or if it came from outreach: those customers bought missed-call recovery, not a website.
 async function queueSiteForWonLead(lead) {
   if (!lead || lead.status !== 'Won') {
+    return null;
+  }
+  if (await get('SELECT lead_id FROM outreach_prospects WHERE lead_id = ?', [lead.id])) {
     return null;
   }
   const existing = await get('SELECT id FROM sites WHERE lead_id = ? AND organization_id = ?', [lead.id, lead.organization_id]);
@@ -370,6 +374,8 @@ function createEnginesRouter() {
 module.exports = {
   SITE_STAGES,
   RUN_STATUSES,
+  handle,
+  parseId,
   createEnginesRouter,
   getEngineStats,
   queueSiteForWonLead

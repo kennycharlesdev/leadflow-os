@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Missed-call demo</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#edf2f5;color:#142b3a;font:17px/1.5 "Segoe UI",system-ui,sans-serif}
+main{max-width:1040px;margin:auto;padding:36px 20px 56px}h1{font-size:clamp(28px,5vw,44px);line-height:1.12;margin:0 0 10px;max-width:18em;text-wrap:balance}
+h2{font-size:22px;margin:0 0 14px}p{margin:0 0 14px}.sub{color:#48606f;max-width:40em}
+.grid{display:grid;grid-template-columns:340px 1fr;gap:44px;margin-top:30px;align-items:start}
+label{display:block;font-weight:600;margin:0 0 16px}input{display:block;width:100%;margin-top:5px;padding:11px;font:inherit;border:1px solid #91a5b1;border-radius:6px;background:#fff;color:inherit}
+button{font:inherit;font-weight:600;background:#b93c12;color:#fff;border:0;border-radius:6px;padding:12px 20px;cursor:pointer}button:disabled{background:#667985;cursor:default}
+:focus-visible{outline:3px solid #14679e;outline-offset:2px}
+.phone{background:#142b3a;border-radius:30px;padding:12px}.screen{background:#fff;border-radius:20px;height:510px;display:flex;flex-direction:column;overflow:hidden}
+.top{padding:13px;border-bottom:1px solid #d5dfe5;text-align:center;font-weight:600;overflow-wrap:anywhere}.top small{display:block;font-weight:400;color:#48606f}
+#chat{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:9px;font-size:15px;line-height:1.4}
+.m{max-width:84%;padding:9px 12px;border-radius:14px;overflow-wrap:anywhere}.biz{background:#e3eaee;align-self:flex-start}.cust{background:#14679e;color:#fff;align-self:flex-end}.note{align-self:center;text-align:center;font-size:13px;color:#48606f}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:0 18px}.out{border-top:3px solid #142b3a;padding-top:16px;margin-top:4px}.big{font-size:46px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
+.small{font-size:14px;color:#48606f}
+@media(max-width:800px){.grid{grid-template-columns:1fr}.phone{max-width:360px;width:100%;margin:auto}}@media(max-width:480px){.two{grid-template-columns:1fr}}
+</style></head><body><main>
+<h1>When you can’t pick up, the caller still gets an answer.</h1>
+<p class="sub">Here’s what a homeowner would see after calling while you’re on a job. This is a simulation. No real texts are sent.</p>
+<div class="grid"><section aria-label="Phone simulation"><div class="phone"><div class="screen"><div class="top"><span id="biz">Your HVAC Company</span><small>Text message</small></div><div id="chat" aria-live="polite"></div></div></div></section>
+<section>
+<label>Company name<input id="name" maxlength="50" value="Your HVAC Company"></label>
+<p><button id="play">Miss a call</button></p>
+<h2 style="margin-top:34px">What could that be worth?</h2><p class="small">These are example numbers. Change them to yours.</p>
+<div class="two">
+<label>Missed calls per week<input id="calls" type="number" min="0" value="5"></label>
+<label>Average job ($)<input id="ticket" type="number" min="0" value="450"></label>
+<label>Out of 10, how many are new jobs?<input id="real" type="number" min="0" max="10" value="4"></label>
+<label>Out of 10 of those, how many could a fast text save?<input id="saved" type="number" min="0" max="10" value="3"></label></div>
+<div class="out" aria-live="polite"><div class="big" id="money"></div><p>in possible recovered sales per month, from about <b id="jobs"></b> jobs.</p><p class="small">An estimate from the numbers above, before job costs. It isn’t a promised result.</p></div>
+</section></div></main>
+<script src="/hvac-demo.js"></script></body></html>

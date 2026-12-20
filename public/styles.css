@@ -15,6 +15,7 @@
   --blue: #7aa2ff;
   --blue-text: #a9c2ff;
   --orange: #ffb366;
+  --teal: #5fd4c4;
   --red-text: #ffa59a;
   --radius: 14px;
   --font: Inter, 'Segoe UI', system-ui, -apple-system, sans-serif;
@@ -155,6 +156,7 @@ h1, h2, h3, h4 { margin: 0; font-family: var(--display); font-weight: 600; }
 .dot-blue { background: var(--blue); }
 .dot-orange { background: var(--orange); }
 .dot-lime { background: var(--lime); }
+.dot-teal { background: var(--teal); }
 
 .sidebar-note {
   margin: auto 0 0;
@@ -216,7 +218,7 @@ h1, h2, h3, h4 { margin: 0; font-family: var(--display); font-weight: 600; }
 
 .engine-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
   gap: 16px;
   align-items: start;
 }
@@ -289,6 +291,7 @@ h1, h2, h3, h4 { margin: 0; font-family: var(--display); font-weight: 600; }
 .bar > div { height: 100%; border-radius: 3px; }
 .bar-lime > div { background: var(--lime); }
 .bar-blue > div { background: var(--blue); }
+.bar-teal > div { background: var(--teal); }
 
 /* ---------- pills ---------- */
 
@@ -436,10 +439,55 @@ textarea { resize: vertical; }
   text-align: center;
 }
 
+/* ---------- HVAC outreach ---------- */
+
+.outreach-layout { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+.outreach-message { margin: 0; min-height: 20px; color: var(--teal); }
+#outreach-call { display: flex; flex-direction: column; align-items: stretch; gap: 14px; }
+#outreach-call h3 { font-size: 22px; overflow-wrap: anywhere; }
+#outreach-call > .link-btn { align-self: flex-start; }
+.call-link { align-self: flex-start; font-family: var(--display); font-size: 30px; font-weight: 600; text-decoration: none; }
+.call-warning { margin: 0; color: var(--orange); }
+.call-facts { margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; }
+.call-facts dt { color: var(--muted); }
+.call-facts dd { margin: 0; overflow-wrap: anywhere; }
+.call-script { padding: 14px 16px; border-radius: 10px; background: var(--raised); font-size: 15px; }
+.call-script p { margin: 0 0 8px; }
+.call-script p:last-child { margin: 0; }
+.call-links { display: flex; flex-wrap: wrap; gap: 8px 18px; }
+.outcome-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
+.outcome-grid button { min-height: 44px; }
+input[type='date'] { color-scheme: dark; }
+
+.prospect-list { display: flex; flex-direction: column; max-height: 620px; overflow: auto; }
+.prospect-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  flex: none;
+  padding: 8px 10px;
+  border: 0;
+  border-top: 1px solid var(--border);
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+}
+.prospect-row:hover { background: var(--raised); }
+.prospect-row[aria-pressed='true'] { background: var(--active); }
+.prospect-row:focus-visible { outline-offset: -2px; }
+.prospect-priority { width: 16px; color: var(--teal); font-weight: 700; }
+.prospect-name { display: block; font-weight: 500; }
+.import-label { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border); }
+
 /* ---------- small screens ---------- */
 
 @media (max-width: 900px) {
-  .split-layout { grid-template-columns: 1fr; }
+  .split-layout, .outreach-layout { grid-template-columns: minmax(0, 1fr); }
+  #outreach-stats { grid-template-columns: 1fr 1fr; gap: 8px; }
+  #outreach-stats .stat-card { padding: 10px 14px; }
+  #outreach-stats .value { font-size: 22px; }
   .main-panel { padding: 20px 16px 40px; }
   .sidebar { border-right: 0; border-bottom: 1px solid var(--border); }
   .sidebar-nav { flex-direction: row; flex-wrap: wrap; }

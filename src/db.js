@@ -114,6 +114,42 @@ async function ensureSchemaCompatibility() {
         FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE CASCADE,
         FOREIGN KEY (site_id) REFERENCES sites(id) ON DELETE SET NULL
       )`
+    },
+    {
+      // HVAC Outreach: call-list details for a lead.
+      version: 7,
+      sql: `CREATE TABLE IF NOT EXISTS outreach_prospects (
+        lead_id INTEGER PRIMARY KEY,
+        organization_id INTEGER NOT NULL,
+        priority TEXT NOT NULL DEFAULT 'B' CHECK(priority IN ('A', 'B', 'C')),
+        city TEXT,
+        website TEXT,
+        noticed TEXT,
+        opener TEXT,
+        check_note TEXT,
+        source_url TEXT,
+        next_task_id INTEGER,
+        do_not_contact INTEGER NOT NULL DEFAULT 0,
+        FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE CASCADE,
+        FOREIGN KEY (lead_id) REFERENCES leads(id) ON DELETE CASCADE
+      )`
+    },
+    {
+      // One row per call. The prev_ columns let the last call be undone.
+      version: 8,
+      sql: `CREATE TABLE IF NOT EXISTS call_logs (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        organization_id INTEGER NOT NULL,
+        lead_id INTEGER NOT NULL,
+        outcome TEXT NOT NULL,
+        note TEXT,
+        task_id INTEGER,
+        prev_status TEXT NOT NULL,
+        prev_task_id INTEGER,
+        created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE CASCADE,
+        FOREIGN KEY (lead_id) REFERENCES leads(id) ON DELETE CASCADE
+      )`
     }
   ];
 
@@ -187,7 +223,16 @@ function backupDatabase() {
 
   const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
   const backupPath = path.join(backupDir, `leadflow-backup-${timestamp}.db`);
-  fs.copyFileSync(databasePath, backupPath);
+  // Windows can hold the file locked for a moment, so retry briefly before giving up.
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      fs.copyFileSync(databasePath, backupPath);
+      break;
+    } catch (error) {
+      if (error.code !== 'EBUSY' || attempt === 10) throw error;
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 50);
+    }
+  }
   return backupPath;
 }
 

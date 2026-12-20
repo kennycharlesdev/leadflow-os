@@ -4,6 +4,7 @@
   const SITE_STAGES = ['Queued', 'Copy draft', 'Building', 'QA', 'Deploying', 'Live'];
   const VIEWS = {
     command: { title: 'Command Center', eyebrow: 'Overview' },
+    outreach: { title: 'HVAC Outreach', eyebrow: 'Missed-call pilot' },
     engineering: { title: 'AI Engineering', eyebrow: 'Agent runs' },
     leadflow: { title: 'Leadflow', eyebrow: 'Leads and follow-ups' },
     factory: { title: 'Website Factory', eyebrow: 'Site builds' }

@@ -11,6 +11,7 @@ const path = require('path');
 const { db } = require('./db');
 const { notifyHq } = require('./hq-webhook');
 const { createEnginesRouter, getEngineStats, queueSiteForWonLead } = require('./engines');
+const { createOutreachRouter } = require('./outreach');
 
 const {
   initializeDatabase,
@@ -725,6 +726,9 @@ app.delete('/api/tasks/:id', requireAuth, async (req, res) => {
 
 // Website Factory (/api/sites) and AI Engineering (/api/agent-runs).
 app.use('/api', createEnginesRouter());
+
+// HVAC Outreach (/api/outreach).
+app.use('/api', createOutreachRouter());
 
 app.use((req, res) => {
   if (req.path.startsWith('/api/')) {
