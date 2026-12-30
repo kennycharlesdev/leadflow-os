@@ -14,6 +14,16 @@ const { createEnginesRouter, getEngineStats, queueSiteForWonLead } = require('./
 const { createOutreachRouter } = require('./outreach');
 const { createMissedCallsRouter } = require('./missed-calls');
 
+// The lead is already saved by the time this runs, so a failure here must not turn the
+// response into an error (the client would retry and create a duplicate lead).
+async function queueSiteForWonLeadSafely(lead) {
+  try {
+    await queueSiteForWonLead(lead);
+  } catch (error) {
+    console.warn(`Could not queue a website for won lead ${lead && lead.id}: ${error.message}`);
+  }
+}
+
 const {
   initializeDatabase,
   getDashboardStats,
@@ -599,7 +609,7 @@ app.post('/api/leads', requireAuth, async (req, res) => {
       notifyHq(lead).catch(() => {});
     }
 
-    await queueSiteForWonLead(lead);
+    await queueSiteForWonLeadSafely(lead);
     return res.status(201).json(lead);
   } catch (error) {
     return res.status(500).json({ message: 'Unable to create lead.', error: error.message });
@@ -621,7 +631,7 @@ app.put('/api/leads/:id', requireAuth, async (req, res) => {
 
     const updatedLead = await updateLead(id, validation.normalized, req.session.user.organization_id);
     if (lead.status !== 'Won') {
-      await queueSiteForWonLead(updatedLead);
+      await queueSiteForWonLeadSafely(updatedLead);
     }
     return res.json(updatedLead);
   } catch (error) {

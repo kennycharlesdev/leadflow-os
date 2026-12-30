@@ -10,6 +10,7 @@ const STATUSES = ['Collecting', 'Ready', 'Handled'];
 const MAX_TEXT = 500;
 const MAX_CUSTOMER_TEXTS = 12;
 const MAX_AI_REPLIES_PER_DAY = 200;
+const MAX_AI_REPLIES_PER_ORG_PER_DAY = 50;
 const answering = new Set();
 
 function fail(status, message) {
@@ -116,8 +117,17 @@ async function receiveText(id, body, orgId) {
       return;
     }
 
+    // Two daily caps on AI replies: one per organization, so one busy org can't use up
+    // everyone's replies, and one overall, which bounds total API spend.
     const { used } = await get("SELECT COUNT(*) AS used FROM missed_call_messages WHERE source = 'ai' AND created_at >= date('now')");
-    const turn = await intake.nextTurn(call, messages, { allowAi: used < MAX_AI_REPLIES_PER_DAY });
+    const { orgUsed } = await get(
+      `SELECT COUNT(*) AS orgUsed FROM missed_call_messages m
+       JOIN missed_calls c ON c.id = m.missed_call_id
+       WHERE m.source = 'ai' AND m.created_at >= date('now') AND c.organization_id = ?`,
+      [orgId]
+    );
+    const allowAi = used < MAX_AI_REPLIES_PER_DAY && orgUsed < MAX_AI_REPLIES_PER_ORG_PER_DAY;
+    const turn = await intake.nextTurn(call, messages, { allowAi });
 
     // The call may have changed while the AI was answering. If so, drop the late reply.
     const now = await requireCall(id, orgId);

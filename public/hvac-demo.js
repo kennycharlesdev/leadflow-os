@@ -10,9 +10,9 @@ const script=()=>[
 ['Furnace is running but blowing cold air','cust'],
 ["Got it. What's the address, and is anyone there elderly or very young?",'biz'],
 ['418 Maple St. We have a baby','cust'],
-["Thanks. I've marked this urgent and sent it to the on-call tech. Is this the best number to call?",'biz'],
+["Thanks. I've saved your details and marked this urgent. Someone still needs to call you to confirm a time. Is this the best number?",'biz'],
 ['Yes','cust'],
-['The on-call tech gets the address, the problem and the urgent flag','note']];
+['The owner sees the address, the problem and the urgent flag, ready to call back','note']];
 function reset(){$('chat').replaceChildren();add('Press “Miss a call” to start','note')}
 $('play').onclick=async()=>{$('play').disabled=true;$('name').disabled=true;$('chat').replaceChildren();for(const [t,c] of script()){add(t,c);await new Promise(r=>setTimeout(r,1500))}$('play').disabled=false;$('name').disabled=false;$('play').textContent='Play it again'};
 $('name').oninput=()=>{$('biz').textContent=company();reset()};
